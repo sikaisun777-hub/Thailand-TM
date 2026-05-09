@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thailand Travel Atlas｜泰国真实行政旅游地图</title>
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --thai-red: #b71c1c;
+      --thai-blue: #102a71;
+      --thai-gold: #d7a84f;
+      --cream: #fff7e6;
+      --ink: #172033;
+      --muted: #64748b;
+      --glass: rgba(255, 255, 255, 0.9);
+      --shadow: 0 22px 60px rgba(16, 42, 113, 0.22);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--ink);
+      background: #f7f1e6;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 72px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 34px;
+      background: rgba(255, 247, 230, 0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(215, 168, 79, 0.35);
+      box-shadow: 0 8px 32px rgba(16, 42, 113, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--thai-blue);
+      font-weight: 900;
+      letter-spacing: -0.4px;
+    }
+
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 23px;
+      background: linear-gradient(135deg, var(--thai-red), var(--thai-gold) 48%, var(--thai-blue));
+      box-shadow: 0 10px 24px rgba(183, 28, 28, 0.28);
+    }
+
+    .brand-title {
+      line-height: 1.08;
+      font-size: 18px;
+    }
+
+    .brand-title small {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 15px;
+      color: var(--thai-blue);
+      background: rgba(16, 42, 113, 0.08);
+      font-weight: 850;
+      cursor: pointer;
+      transition: 0.22s ease;
+    }
+
+    .nav-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(16, 42, 113, 0.14);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      padding-top: 72px;
+      display: grid;
+      grid-template-columns: 520px minmax(0, 1fr);
+    }
+
+    .side-panel {
+      position: relative;
+      z-index: 600;
+      height: calc(100vh - 72px);
+      overflow-y: auto;
+      padding: 30px 30px;
+      background:
+        linear-gradient(180deg, rgba(255,247,230,0.96), rgba(255,255,255,0.9)),
+        url("https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=1100&q=85") center/cover;
+      border-right: 1px solid rgba(215,168,79,.28);
+      box-shadow: 12px 0 40px rgba(16,42,113,.08);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: #8a5a12;
+      background: rgba(215,168,79,.18);
+      font-weight: 900;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      color: var(--thai-blue);
+      font-size: 44px;
+      line-height: 0.96;
+      letter-spacing: -2.3px;
+      margin-bottom: 18px;
+    }
+
+    h1 span {
+      color: var(--thai-red);
+    }
+
+    .intro {
+      color: #475569;
+      font-size: 16px;
+      line-height: 1.78;
+      margin-bottom: 22px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .quick-card {
+      border: 1px solid rgba(16,42,113,.1);
+      background: rgba(255,255,255,.75);
+      border-radius: 18px;
+      padding: 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(16,42,113,.08);
+      transition: 0.22s ease;
+    }
+
+    .quick-card:hover,
+    .quick-card.active {
+      transform: translateY(-2px);
+      border-color: rgba(183,28,28,.35);
+      box-shadow: 0 16px 35px rgba(183,28,28,.13);
+    }
+
+    .quick-card b {
+      display: block;
+      color: var(--thai-blue);
+      font-size: 15px;
+      margin-bottom: 5px;
+    }
+
+    .quick-card span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .info-card {
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.86);
+      border: 1px solid rgba(255,255,255,.8);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    .info-image {
+      min-height: 168px;
+      padding: 18px;
+      display: flex;
+      align-items: flex-end;
+      color: white;
+      background: linear-gradient(rgba(16,42,113,.2), rgba(16,42,113,.55)), var(--photo) center/cover;
+    }
+
+    .info-image h2 {
+      font-size: 27px;
+      line-height: 1.08;
+      letter-spacing: -0.7px;
+      text-shadow: 0 6px 20px rgba(0,0,0,.35);
+    }
+
+    .info-body {
+      padding: 18px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: var(--thai-blue);
+      background: rgba(16,42,113,.08);
+      font-weight: 850;
+      font-size: 12px;
+    }
+
+    .info-desc {
+      font-size: 14px;
+      line-height: 1.82;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+
+    .spot-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .spot-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,247,230,.82);
+      border: 1px solid rgba(215,168,79,.24);
+    }
+
+    .spot-item b {
+      color: var(--thai-red);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .spot-item p {
+      color: #526173;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .map-wrap {
+      position: relative;
+      height: calc(100vh - 72px);
+      min-height: 680px;
+      background: #dbeafe;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #dbeafe;
+    }
+
+    .map-toolbar {
+      position: absolute;
+      left: 22px;
+      bottom: 24px;
+      z-index: 550;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      max-width: calc(100% - 44px);
+    }
+
+    .map-search {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      z-index: 560;
+      width: min(420px, calc(100% - 44px));
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 14px 38px rgba(16,42,113,.18);
+      border: 1px solid rgba(16,42,113,.08);
+    }
+
+    .map-search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(16,42,113,.06);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .map-search button {
+      border: 0;
+      border-radius: 12px;
+      padding: 0 13px;
+      color: white;
+      background: var(--thai-red);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .toolbar-pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 12px 32px rgba(16,42,113,.18);
+      color: var(--thai-blue);
+      font-weight: 850;
+      font-size: 13px;
+      border: 1px solid rgba(16,42,113,.08);
+    }
+
+    .loading-warning {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      max-width: 540px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: rgba(255,247,230,.94);
+      color: #7c2d12;
+      box-shadow: 0 16px 38px rgba(16,42,113,.16);
+      font-size: 14px;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .city-marker {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      font-size: 18px;
+      color: white;
+      background: linear-gradient(135deg, var(--thai-red), var(--thai-gold));
+      border: 3px solid white;
+      box-shadow: 0 10px 24px rgba(183,28,28,.28);
+    }
+
+    .leaflet-container {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    .leaflet-control-layers,
+    .leaflet-bar {
+      border: 0 !important;
+      border-radius: 16px !important;
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(16,42,113,.18) !important;
+    }
+
+    .leaflet-control-layers {
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 750;
+      color: var(--thai-blue);
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 18px;
+      box-shadow: 0 18px 42px rgba(16,42,113,.22);
+    }
+
+    .leaflet-popup-content {
+      min-width: 230px;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .popup-title {
+      color: var(--thai-red);
+      font-weight: 900;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .popup-btn {
+      border: 0;
+      margin-top: 10px;
+      border-radius: 999px;
+      padding: 8px 11px;
+      color: white;
+      background: var(--thai-red);
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .province-label {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      color: #102a71;
+      font-size: 12px;
+      font-weight: 900;
+      text-shadow: 0 1px 4px white, 0 1px 4px white;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(16,42,113,.08);
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    @media (max-width: 980px) {
+      .topbar {
+        height: auto;
+        min-height: 68px;
+        padding: 12px 16px;
+      }
+
+      .nav-actions {
+        display: none;
+      }
+
+      .hero {
+        display: block;
+        padding-top: 68px;
+      }
+
+      .side-panel {
+        height: auto;
+        max-height: none;
+        padding: 24px 18px;
+      }
+
+      .map-wrap {
+        height: 78vh;
+        min-height: 560px;
+      }
+
+      h1 {
+        font-size: 39px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .quick-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .brand-title {
+        font-size: 16px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">🇹🇭</div>
+      <div class="brand-title">
+        Thailand Travel Atlas
+        <small>真实行政地图 · 卫星图 · 交通图 · 旅游点位</small>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="nav-btn" onclick="focusThailand()">泰国全图</button>
+      <button class="nav-btn" onclick="selectRegion('bangkok')">曼谷</button>
+      <button class="nav-btn" onclick="selectRegion('south')">南部海岛</button>
+    </div>
+  </header>
+
+  <main class="hero">
+    <aside class="side-panel">
+      <div class="eyebrow">Interactive Thailand Map</div>
+      <h1>Explore <span>Thailand</span><br>真实地图旅行站</h1>
+      <p class="intro">
+        这是一个基于真实在线地图的泰国旅游网站模板。右侧地图支持标准地图、卫星图、交通/道路图切换，并叠加泰国行政边界与旅游城市标记。
+      </p>
+
+      <div class="quick-grid" id="quickGrid">
+        <div class="quick-card active" data-region="bangkok" onclick="selectRegion('bangkok')">
+          <b>曼谷与中部</b>
+          <span>Bangkok, Ayutthaya, Hua Hin</span>
+        </div>
+        <div class="quick-card" data-region="north" onclick="selectRegion('north')">
+          <b>泰国北部</b>
+          <span>Chiang Mai, Chiang Rai, Pai</span>
+        </div>
+        <div class="quick-card" data-region="isan" onclick="selectRegion('isan')">
+          <b>东北 Isan</b>
+          <span>Korat, Udon Thani, Khon Kaen</span>
+        </div>
+        <div class="quick-card" data-region="east" onclick="selectRegion('east')">
+          <b>东部海岸</b>
+          <span>Pattaya, Koh Samet, Koh Chang</span>
+        </div>
+        <div class="quick-card" data-region="south" onclick="selectRegion('south')">
+          <b>南部海岛</b>
+          <span>Phuket, Krabi, Samui, Tao</span>
+        </div>
+        <div class="quick-card" onclick="focusThailand()">
+          <b>泰国全图</b>
+          <span>查看完整行政边界与城市点位</span>
+        </div>
+      </div>
+
+      <section class="info-card">
+        <div class="info-image" id="infoImage">
+          <h2 id="regionTitle">曼谷与中部<br>Bangkok & Central</h2>
+        </div>
+        <div class="info-body">
+          <div class="chips" id="chips"></div>
+          <p class="info-desc" id="regionDesc"></p>
+          <div class="spot-list" id="spotList"></div>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        现在可以滚轮缩放，也可以双击放大。点击弹窗里的“放大查看具体位置”，会直接跳到景点级别。搜索框支持输入：大皇宫、郑王庙、清迈、普吉、芭东、奥南等。
+      </div>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="loadingWarning" class="loading-warning">
+        地图图层正在加载。如果长时间空白，请检查网络，或者把文件放到 GitHub Pages / Live Server 里打开。
+      </div>
+      <div id="map"></div>
+      <div class="map-search">
+        <input id="placeSearch" type="text" placeholder="搜索：大皇宫 / 普吉 / 清迈 / 芭东 / 郑王庙" onkeydown="if(event.key==='Enter') searchPlace()" />
+        <button onclick="searchPlace()">定位</button>
+      </div>
+      <div class="map-toolbar">
+        <div class="toolbar-pill">右上角切换：标准地图 / 卫星图 / 交通道路图</div>
+        <div class="toolbar-pill">点击城市或景点标记可直接放大</div>
+        <div class="toolbar-pill">行政边界图层可开关</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const regions = {
+      bangkok: {
+        title: "曼谷与中部<br>Bangkok & Central",
+        photo: "url('https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=85')",
+        center: [13.85, 100.65],
+        zoom: 8,
+        bounds: [[12.2, 99.0], [15.2, 101.7]],
+        chips: ["城市地标", "寺庙", "夜市", "第一次去泰国首选"],
+        desc: "曼谷与中部是泰国旅行最经典的入口：大皇宫、郑王庙、湄南河夜景、水上市场、大城遗址都集中在这一区域。适合第一次去泰国，也适合做城市旅行日志。",
+        spots: [
+          ["曼谷 Bangkok", "大皇宫、郑王庙、暹罗商圈、湄南河夜景。"],
+          ["大城 Ayutthaya", "古都遗址、佛塔、历史感很强，适合一日游。"],
+          ["华欣 Hua Hin", "海边度假城市，比曼谷更安静。"]
+        ]
+      },
+      north: {
+        title: "泰国北部<br>Northern Thailand",
+        photo: "url('https://images.unsplash.com/photo-1598970605070-a38a6ccd3a2d?auto=format&fit=crop&w=1200&q=85')",
+        center: [18.78, 98.98],
+        zoom: 7,
+        bounds: [[16.4, 97.0], [20.7, 101.5]],
+        chips: ["山城", "寺庙", "咖啡", "慢旅行"],
+        desc: "北部的关键词是山、古城、寺庙和松弛感。清迈适合慢慢逛，清莱有白庙和蓝庙，拜县适合小众轻旅行。",
+        spots: [
+          ["清迈 Chiang Mai", "古城寺庙、宁曼路、夜市、素贴山。"],
+          ["清莱 Chiang Rai", "白庙、蓝庙、黑屋博物馆，视觉风格强。"],
+          ["拜县 Pai", "山谷、田野、咖啡馆、小镇氛围。"]
+        ]
+      },
+      isan: {
+        title: "东北部 Isan<br>Northeastern Thailand",
+        photo: "url('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1200&q=85')",
+        center: [16.0, 103.0],
+        zoom: 7,
+        bounds: [[13.5, 101.0], [18.8, 105.8]],
+        chips: ["小众路线", "高棉遗迹", "地方美食", "更本土"],
+        desc: "东北部 Isan 是更本土、更小众的泰国。这里有高棉遗迹、湄公河风景和非常有地方特色的饮食，适合第二次或第三次去泰国的人。",
+        spots: [
+          ["呵叻 Korat", "通往东北的重要城市，有历史遗迹和自然景观。"],
+          ["乌隆他尼 Udon Thani", "红莲湖非常适合清晨拍照。"],
+          ["武里南 Buriram", "帕侬蓝历史公园，高棉风格遗迹。"]
+        ]
+      },
+      east: {
+        title: "东部海岸<br>Eastern Coast",
+        photo: "url('https://images.unsplash.com/photo-1540202404-a2f29016b523?auto=format&fit=crop&w=1200&q=85')",
+        center: [12.7, 101.4],
+        zoom: 8,
+        bounds: [[11.2, 100.1], [13.6, 103.2]],
+        chips: ["短途海边", "芭提雅", "海岛", "适合周末"],
+        desc: "东部距离曼谷近，适合短途海边旅行。芭提雅热闹，沙美岛方便，象岛更自然，适合从曼谷出发做 2 到 4 天路线。",
+        spots: [
+          ["芭提雅 Pattaya", "海边城市、真理寺、格兰岛和夜生活。"],
+          ["沙美岛 Koh Samet", "从曼谷出发方便，适合短途海岛。"],
+          ["象岛 Koh Chang", "海滩、瀑布、雨林，自然感更强。"]
+        ]
+      },
+      south: {
+        title: "南部海岛<br>Southern Thailand",
+        photo: "url('https://images.unsplash.com/photo-1506665531195-3566af2b4dfa?auto=format&fit=crop&w=1200&q=85')",
+        center: [8.1, 99.2],
+        zoom: 7,
+        bounds: [[5.6, 97.0], [10.6, 101.5]],
+        chips: ["海岛", "潜水", "日落", "度假感最强"],
+        desc: "南部是泰国海岛旅行核心。普吉、甲米、苏梅、涛岛和皮皮岛各有风格：跳岛、潜水、日落、度假酒店都适合在这里展开。",
+        spots: [
+          ["普吉 Phuket", "经典海岛目的地，海滩、跳岛、夜市完整。"],
+          ["甲米 Krabi", "石灰岩山海景观，长尾船和海岛路线。"],
+          ["苏梅 Koh Samui", "椰林海岸、度假酒店、慢节奏海岛。"]
+        ]
+      }
+    };
+
+    const cityPoints = [
+      ["曼谷 Bangkok", "bangkok", [13.7563, 100.5018], "🛕", "大皇宫、郑王庙、湄南河、夜市与商圈。", 11],
+      ["大城 Ayutthaya", "bangkok", [14.3692, 100.5877], "🏛️", "泰国古都遗址，适合从曼谷一日游。", 12],
+      ["华欣 Hua Hin", "bangkok", [12.5684, 99.9577], "🌅", "更安静的海边度假城市。", 12],
+      ["清迈 Chiang Mai", "north", [18.7883, 98.9853], "🌿", "古城、寺庙、夜市、咖啡馆和素贴山。", 12],
+      ["清莱 Chiang Rai", "north", [19.9105, 99.8406], "✨", "白庙、蓝庙、黑屋博物馆。", 12],
+      ["拜县 Pai", "north", [19.3583, 98.4367], "⛰️", "山谷、田野、慢生活小镇。", 12],
+      ["呵叻 Korat", "isan", [14.9799, 102.0977], "🌾", "通往东北部的重要城市。", 11],
+      ["乌隆他尼 Udon Thani", "isan", [17.4138, 102.7872], "🌺", "红莲湖和湄公河周边小众路线。", 11],
+      ["孔敬 Khon Kaen", "isan", [16.4322, 102.8236], "🍜", "东北部大城市，适合了解当地生活。", 11],
+      ["芭提雅 Pattaya", "east", [12.9236, 100.8825], "🌊", "距离曼谷较近的海边城市。", 12],
+      ["象岛 Koh Chang", "east", [12.0471, 102.3235], "🏝️", "海滩、瀑布和雨林。", 12],
+      ["沙美岛 Koh Samet", "east", [12.5681, 101.4630], "⛱️", "方便的短途海岛目的地。", 13],
+      ["普吉 Phuket", "south", [7.8804, 98.3923], "🏖️", "泰国最经典的海岛之一。", 11],
+      ["甲米 Krabi", "south", [8.0863, 98.9063], "⛵", "石灰岩山海景观和长尾船。", 12],
+      ["苏梅 Koh Samui", "south", [9.5120, 100.0136], "🌴", "椰林海岸、度假酒店和慢节奏海岛。", 12],
+      ["涛岛 Koh Tao", "south", [10.0956, 99.8405], "🤿", "潜水胜地，适合考潜水证。", 13]
+    ];
+
+    const attractionPoints = [
+      ["大皇宫 Grand Palace", "bangkok", [13.7500, 100.4913], "👑", "曼谷最经典地标，适合看泰国宫殿与寺庙建筑。", 17],
+      ["郑王庙 Wat Arun", "bangkok", [13.7437, 100.4889], "🛕", "湄南河边的标志性寺庙，日落和夜景很好看。", 17],
+      ["考山路 Khao San Road", "bangkok", [13.7589, 100.4970], "🍻", "背包客街区，夜晚更热闹。", 17],
+      ["美功铁道市场 Maeklong Railway Market", "bangkok", [13.4077, 99.9985], "🚂", "火车穿过市场的经典场景。", 17],
+      ["清迈古城 Chiang Mai Old City", "north", [18.7889, 98.9873], "🏯", "清迈最适合步行探索的核心区域。", 16],
+      ["素贴山 Wat Phra That Doi Suthep", "north", [18.8049, 98.9215], "⛰️", "俯瞰清迈的山上寺庙。", 16],
+      ["白庙 White Temple", "north", [19.8242, 99.7632], "🤍", "清莱最有辨识度的现代寺庙。", 17],
+      ["芭东海滩 Patong Beach", "south", [7.8965, 98.2968], "🏖️", "普吉最热闹的海滩区域。", 16],
+      ["普吉老城 Phuket Old Town", "south", [7.8840, 98.3894], "🏘️", "彩色建筑、咖啡馆和街拍路线。", 17],
+      ["奥南海滩 Ao Nang", "south", [8.0340, 98.8220], "⛵", "甲米跳岛路线的热门出发点。", 16],
+      ["查汶海滩 Chaweng Beach", "south", [9.5311, 100.0637], "🌴", "苏梅岛最热闹的海滩之一。", 16],
+      ["真理寺 Sanctuary of Truth", "east", [12.9728, 100.8890], "🪵", "芭提雅北部大型木雕建筑。", 16],
+      ["格兰岛 Koh Larn", "east", [12.9175, 100.7808], "🏝️", "从芭提雅出发很方便的小岛。", 15],
+      ["帕侬蓝历史公园 Phanom Rung", "isan", [14.5327, 102.9406], "🏛️", "东北部高棉遗迹代表。", 15]
+    ];
+
+    let map;
+    let adminLayer;
+    let markerLayer;
+    let attractionLayer;
+    const placeIndex = {};
+
+    function markerIcon(emoji) {
+      return L.divIcon({
+        className: "",
+        html: `<div class="city-marker">${emoji}</div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+        popupAnchor: [0, -18]
+      });
+    }
+
+    function selectRegion(key, fly = true) {
+      const data = regions[key];
+      if (!data) return;
+
+      document.querySelectorAll(".quick-card[data-region]").forEach(card => {
+        card.classList.toggle("active", card.dataset.region === key);
+      });
+
+      document.getElementById("regionTitle").innerHTML = data.title;
+      document.getElementById("infoImage").style.setProperty("--photo", data.photo);
+      document.getElementById("regionDesc").textContent = data.desc;
+      document.getElementById("chips").innerHTML = data.chips.map(chip => `<span class="chip">${chip}</span>`).join("");
+      document.getElementById("spotList").innerHTML = data.spots.map(([name, desc]) => `
+        <div class="spot-item">
+          <b>${name}</b>
+          <p>${desc}</p>
+        </div>
+      `).join("");
+
+      if (map && fly) {
+        map.fitBounds(data.bounds, { padding: [40, 40], animate: true });
+      }
+    }
+
+    function focusThailand() {
+      if (!map) return;
+      map.fitBounds([[5.6, 97.2], [20.5, 105.9]], { padding: [20, 20], animate: true });
+      document.querySelectorAll(".quick-card[data-region]").forEach(card => card.classList.remove("active"));
+    }
+
+    function initMap() {
+      if (!window.L) {
+        document.getElementById("loadingWarning").style.display = "block";
+        document.getElementById("loadingWarning").textContent = "Leaflet 地图库没有加载成功。请检查网络，或用 Live Server / GitHub Pages 打开。";
+        return;
+      }
+
+      map = L.map("map", {
+        center: [13.7, 101.0],
+        zoom: 6,
+        zoomControl: true,
+        scrollWheelZoom: true
+      });
+
+      const standard = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      });
+
+      const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
+      });
+
+      const transport = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
+      });
+
+      standard.addTo(map);
+
+      markerLayer = L.layerGroup().addTo(map);
+      cityPoints.forEach(([name, region, coords, emoji, desc, zoom]) => {
+        placeIndex[name.toLowerCase()] = { coords, zoom, region, name };
+        const marker = L.marker(coords, { icon: markerIcon(emoji) }).addTo(markerLayer);
+        marker.bindPopup(`
+          <div class="popup-title">${name}</div>
+          <div>${desc}</div>
+          <button class="popup-btn" onclick="zoomToPlace(${coords[0]}, ${coords[1]}, ${zoom}, '${region}')">放大查看</button>
+          <button class="popup-btn" onclick="selectRegion('${region}')">查看区域</button>
+        `);
+        marker.on("click", () => selectRegion(region, false));
+      });
+
+      attractionLayer = L.layerGroup().addTo(map);
+      attractionPoints.forEach(([name, region, coords, emoji, desc, zoom]) => {
+        placeIndex[name.toLowerCase()] = { coords, zoom, region, name };
+        const cnName = name.split(" ")[0].toLowerCase();
+        placeIndex[cnName] = { coords, zoom, region, name };
+        const marker = L.marker(coords, { icon: markerIcon(emoji) }).addTo(attractionLayer);
+        marker.bindPopup(`
+          <div class="popup-title">${name}</div>
+          <div>${desc}</div>
+          <button class="popup-btn" onclick="zoomToPlace(${coords[0]}, ${coords[1]}, ${zoom}, '${region}')">放大查看具体位置</button>
+          <button class="popup-btn" onclick="selectRegion('${region}')">查看区域</button>
+        `);
+        marker.on("click", () => selectRegion(region, false));
+      });
+
+      adminLayer = L.geoJSON(null, {
+        style: {
+          color: "#102a71",
+          weight: 1.5,
+          opacity: 0.75,
+          fillColor: "#d7a84f",
+          fillOpacity: 0.08
+        },
+        onEachFeature: function(feature, layer) {
+          const name = feature.properties?.name || feature.properties?.NAME_1 || feature.properties?.province || "Province";
+          layer.bindTooltip(name, { sticky: true, className: "province-label" });
+        }
+      });
+
+      fetch("https://raw.githubusercontent.com/apisit/thailand.json/master/thailand.json")
+        .then(response => response.json())
+        .then(data => {
+          adminLayer.addData(data);
+          adminLayer.addTo(map);
+        })
+        .catch(() => {
+          console.warn("Thailand administrative GeoJSON failed to load.");
+        });
+
+      L.control.layers(
+        {
+          "标准地图 Standard": standard,
+          "卫星图 Satellite": satellite,
+          "交通/道路图 Transport": transport
+        },
+        {
+          "泰国行政边界 Administrative boundaries": adminLayer,
+          "旅游城市标记 Travel cities": markerLayer,
+          "具体景点 Attractions": attractionLayer
+        },
+        { collapsed: false }
+      ).addTo(map);
+
+      map.on("tileerror", () => {
+        const warning = document.getElementById("loadingWarning");
+        warning.style.display = "block";
+        warning.textContent = "部分地图瓦片加载失败。可以换一个图层，或检查网络连接。";
+      });
+
+      setTimeout(() => map.invalidateSize(), 300);
+      focusThailand();
+    }
+
+    function zoomToPlace(lat, lng, zoom = 16, region = null) {
+      if (!map) return;
+      if (region) selectRegion(region, false);
+      map.flyTo([lat, lng], zoom, { animate: true, duration: 0.85 });
+    }
+
+    function searchPlace() {
+      const input = document.getElementById("placeSearch");
+      const q = input.value.trim().toLowerCase();
+      if (!q) return;
+
+      const all = [...cityPoints, ...attractionPoints];
+      const found = all.find(([name]) => name.toLowerCase().includes(q))
+        || all.find(([name]) => q.includes(name.split(" ")[0].toLowerCase()))
+        || placeIndex[q];
+
+      if (Array.isArray(found)) {
+        const [name, region, coords, emoji, desc, zoom] = found;
+        zoomToPlace(coords[0], coords[1], zoom || 16, region);
+        L.popup()
+          .setLatLng(coords)
+          .setContent(`<div class="popup-title">${name}</div><div>${desc}</div>`)
+          .openOn(map);
+      } else if (found) {
+        zoomToPlace(found.coords[0], found.coords[1], found.zoom || 16, found.region);
+      } else {
+        input.value = "没找到，试试：大皇宫 / 普吉 / 清迈 / 芭东";
+        input.select();
+      }
+    }
+
+    selectRegion("bangkok", false);
+    initMap();
+  </script>
+</body>
+</html>
